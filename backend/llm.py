@@ -24,7 +24,7 @@ _OPENAI_MODELS: dict[Role, str] = {
     "briefing": "gpt-5.1",
     "editor": "gpt-4o",
 }
-_GEMINI_BRIEFING_MODEL = "gemini-2.5-flash"
+_GEMINI_BRIEFING_MODEL = "gemini-3.5-flash-lite"
 
 
 @dataclass(frozen=True)
