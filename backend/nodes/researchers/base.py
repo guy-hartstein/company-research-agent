@@ -5,23 +5,19 @@ from datetime import datetime
 from typing import Any, Dict, List
 
 from langchain_core.prompts import ChatPromptTemplate
-from tavily import AsyncTavilyClient
 
 from ...classes import ResearchState
 from ...classes.state import job_status
 from ...llm import LLMConfig, create_llm
-from ...utils.references import clean_title
 from ...prompts import QUERY_FORMAT_GUIDELINES
+from ...services.context_search import resolve_search_client
+from ...utils.references import clean_title
 
 logger = logging.getLogger(__name__)
 
 class BaseResearcher:
     def __init__(self, tavily_api_key: str | None = None, llm_config: LLMConfig | None = None):
-        tavily_key = tavily_api_key or os.getenv("TAVILY_API_KEY")
-        if not tavily_key:
-            raise ValueError("Missing Tavily API key")
-            
-        self.tavily_client = AsyncTavilyClient(api_key=tavily_key)
+        self.tavily_client = resolve_search_client(tavily_api_key)
         self.llm = create_llm("research", llm_config, streaming=True)
         self.analyst_type = "base_researcher"
 
