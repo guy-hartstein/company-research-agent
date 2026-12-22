@@ -34,7 +34,7 @@
     "postcss": "^8.5.25",
     "tailwindcss": "^4.3.3",
     "typescript": "^5.2.2",
-    "vite": "^8.3.5"
+    "vite": "^8.4.4"
   },
   "engines": {
     "node": ">=14.x"
