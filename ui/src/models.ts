@@ -8,7 +8,7 @@ export interface ModelInfo {
   created: number;
 }
 
-// Curated picks shown first in the selector (only those OpenRouter currently lists are shown)
+// Curated picks shown first in the selector (only those the selected gateway currently lists are shown)
 export const FEATURED_MODEL_IDS = [
   'google/gemini-3.8-flash',
   'anthropic/claude-sonnet-5.5',
@@ -27,7 +27,7 @@ export const FEATURED_MODEL_IDS = [
 const LOGO_PROVIDERS = new Set([
   'ai21', 'amazon', 'anthropic', 'bytedance', 'cohere', 'deepseek', 'google', 'ibm', 'liquid',
   'meta', 'microsoft', 'minimax', 'mistralai', 'moonshotai', 'nousresearch', 'nvidia', 'openai',
-  'openrouter', 'perplexity', 'qwen', 'stepfun', 'tencent', 'upstage', 'x-ai', 'z-ai',
+  'openrouter', 'perplexity', 'qwen', 'stepfun', 'tencent', 'trustedrouter', 'upstage', 'x-ai', 'z-ai',
 ]);
 
 const LOGO_ALIASES: Record<string, string> = {
@@ -60,6 +60,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   'qwen': 'Qwen',
   'stepfun': 'StepFun',
   'tencent': 'Tencent',
+  'trustedrouter': 'TrustedRouter',
   'x-ai': 'xAI',
   'xiaomi': 'Xiaomi',
   'z-ai': 'Z.ai',

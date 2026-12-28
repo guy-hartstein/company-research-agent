@@ -187,6 +187,9 @@ TAVILY_API_KEY=tu_clave_tavily
 OPENROUTER_API_KEY=tu_clave_openrouter
 # Modelo predeterminado opcional; los usuarios pueden elegir otro en Configuración
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# Alternativa: una clave de TrustedRouter para todos los modelos
+# TRUSTEDROUTER_API_KEY=tu_clave_trustedrouter
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # Alternativa a OpenRouter: claves directas de los proveedores
 # OPENAI_API_KEY=tu_clave_openai
 # GEMINI_API_KEY=tu_clave_gemini
@@ -234,6 +237,9 @@ TAVILY_API_KEY=tu_clave_tavily
 OPENROUTER_API_KEY=tu_clave_openrouter
 # Modelo predeterminado opcional; los usuarios pueden elegir otro en Configuración
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# Alternativa: una clave de TrustedRouter para todos los modelos
+# TRUSTEDROUTER_API_KEY=tu_clave_trustedrouter
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # Alternativa a OpenRouter: claves directas de los proveedores
 # OPENAI_API_KEY=tu_clave_openai
 # GEMINI_API_KEY=tu_clave_gemini

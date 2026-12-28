@@ -16,7 +16,7 @@ from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 from backend.graph import Graph
-from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL
+from backend.llm import GATEWAYS, GatewayId
 from backend.services.mongodb import MongoDBService
 from backend.services.pdf_service import PDFService
 from backend.classes.state import EventQueue, job_status
@@ -58,6 +58,8 @@ class ResearchRequest(BaseModel):
     hq_location: str | None = None
     tavily_api_key: str | None = None
     openrouter_api_key: str | None = None
+    trustedrouter_api_key: str | None = None
+    gateway: GatewayId | None = None
     model: str | None = None
 
 class PDFGenerationRequest(BaseModel):
@@ -106,7 +108,9 @@ async def process_research(job_id: str, data: ResearchRequest):
     """Process research request asynchronously and store results"""
     try:
         if mongodb:
-            mongodb.create_job(job_id, data.model_dump(exclude={"tavily_api_key", "openrouter_api_key"}))
+            mongodb.create_job(job_id, data.model_dump(
+                exclude={"tavily_api_key", "openrouter_api_key", "trustedrouter_api_key"}
+            ))
         
         await asyncio.sleep(0.5)  # Brief delay
         
@@ -121,6 +125,8 @@ async def process_research(job_id: str, data: ResearchRequest):
             tavily_api_key=data.tavily_api_key,
             openrouter_api_key=data.openrouter_api_key,
             model=data.model,
+            trustedrouter_api_key=data.trustedrouter_api_key,
+            gateway=data.gateway,
         )
 
         final_state = {}
@@ -183,12 +189,14 @@ async def ping():
 async def get_config():
     """Report which LLM credentials the server already has, without exposing them."""
     return {
-        "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY")),
+        "openrouter_configured": bool(GATEWAYS["openrouter"].env_key),
+        "trustedrouter_configured": bool(GATEWAYS["trustedrouter"].env_key),
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
-        "default_model": os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL,
+        "default_model": GATEWAYS["openrouter"].env_model,
+        "trustedrouter_default_model": GATEWAYS["trustedrouter"].env_model,
     }
 
-_models_cache: dict = {"fetched_at": 0.0, "models": []}
+_models_cache: dict[str, dict] = {gateway: {"fetched_at": 0.0, "models": []} for gateway in GATEWAYS}
 MODELS_CACHE_TTL = 3600
 
 def _per_million(price: str | None) -> float | None:
@@ -199,21 +207,22 @@ def _per_million(price: str | None) -> float | None:
     return round(value * 1_000_000, 4) if value >= 0 else None
 
 @app.get("/models")
-async def list_models():
-    """List text-generation models available on OpenRouter (cached)."""
-    if _models_cache["models"] and time.time() - _models_cache["fetched_at"] < MODELS_CACHE_TTL:
-        return {"models": _models_cache["models"]}
+async def list_models(gateway: GatewayId = "openrouter"):
+    """List text-generation models available on the gateway (cached)."""
+    cache = _models_cache[gateway]
+    if cache["models"] and time.time() - cache["fetched_at"] < MODELS_CACHE_TTL:
+        return {"models": cache["models"]}
 
     try:
         async with httpx.AsyncClient(timeout=15) as client:
-            response = await client.get(f"{OPENROUTER_BASE_URL}/models")
+            response = await client.get(GATEWAYS[gateway].models_url)
             response.raise_for_status()
             raw_models = response.json().get("data", [])
     except Exception as e:
-        logger.warning(f"Failed to fetch OpenRouter models: {e}")
-        if _models_cache["models"]:
-            return {"models": _models_cache["models"]}
-        raise HTTPException(status_code=502, detail="Could not load models from OpenRouter")
+        logger.warning(f"Failed to fetch {GATEWAYS[gateway].name} models: {e}")
+        if cache["models"]:
+            return {"models": cache["models"]}
+        raise HTTPException(status_code=502, detail=f"Could not load models from {GATEWAYS[gateway].name}")
 
     models = []
     for m in raw_models:
@@ -234,7 +243,7 @@ async def list_models():
         })
     models.sort(key=lambda model: model["created"], reverse=True)
 
-    _models_cache.update(fetched_at=time.time(), models=models)
+    cache.update(fetched_at=time.time(), models=models)
     return {"models": models}
 
 @app.get("/research/pdf/{filename}")

@@ -26,7 +26,7 @@ Research graph
       │
       ├── Tavily: research and relevance scoring
       └── LLM: query generation, briefings, final editing
-            (OpenRouter model chosen in Settings, or OpenAI/Gemini directly)
+            (OpenRouter or TrustedRouter model chosen in Settings, or OpenAI/Gemini directly)
 ```
 
 The UI connects to the API with `VITE_API_URL` and receives incremental updates from `GET /research/{job_id}/stream`.
@@ -35,7 +35,7 @@ The UI connects to the API with `VITE_API_URL` and receives incremental updates 
 
 - Python 3.11 or later
 - Node.js 18 or later
-- An [OpenRouter API key](https://openrouter.ai/keys) — set in the backend `.env` or pasted into the app's Settings (alternatively, an OpenAI key, plus an optional Gemini key)
+- An [OpenRouter API key](https://openrouter.ai/keys) — set in the backend `.env` or pasted into the app's Settings (alternatively, a [TrustedRouter API key](https://trustedrouter.com/console/api-keys?utm_source=company-research-agent), or an OpenAI key plus an optional Gemini key)
 - A Tavily API key entered in the app for each research session (or a backend fallback key)
 - A Google Maps API key only if you want location autocomplete
 - MongoDB only if you want persistent jobs and reports
@@ -62,7 +62,10 @@ The UI connects to the API with `VITE_API_URL` and receives incremental updates 
    OPENROUTER_API_KEY=your_openrouter_key
    # Optional default model; users can still pick another in Settings
    # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
-   # Alternative to OpenRouter: direct provider keys
+   # Alternative: one TrustedRouter key for every model
+   # TRUSTEDROUTER_API_KEY=your_trustedrouter_key
+   # TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
+   # Alternative to both: direct provider keys
    # OPENAI_API_KEY=your_openai_key
    # GEMINI_API_KEY=your_gemini_key
    # Optional fallback when no per-session Tavily key is supplied
@@ -98,7 +101,9 @@ Alternatively, `./setup.sh` installs everything, asks for your Tavily and OpenRo
 
 ### Choosing a model
 
-Click the model button in the top-right corner to open **Settings**. There you can paste an OpenRouter key (stored only in your browser and sent with each research request) and search or filter the full OpenRouter catalog by provider. The selected model is used for every step of the research pipeline. If no OpenRouter key is available, the backend falls back to `OPENAI_API_KEY` (with Gemini for briefings when `GEMINI_API_KEY` is set).
+Click the model button in the top-right corner to open **Settings**. There you can paste an OpenRouter key (stored only in your browser and sent with each research request) and search or filter the full OpenRouter catalog by provider. The selected model is used for every step of the research pipeline.
+
+The switch at the top of Settings changes from OpenRouter to TrustedRouter, which has its own key, model catalog and selected model. If the selected gateway has no key, the backend falls back to `OPENAI_API_KEY` (with Gemini for briefings when `GEMINI_API_KEY` is set).
 
 ## Docker
 

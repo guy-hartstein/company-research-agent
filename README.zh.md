@@ -190,6 +190,9 @@ TAVILY_API_KEY=your_tavily_key
 OPENROUTER_API_KEY=your_openrouter_key
 # 可选的默认模型；用户仍可在设置中选择其他模型
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# 替代方案：一个TrustedRouter密钥即可使用所有模型
+# TRUSTEDROUTER_API_KEY=your_trustedrouter_key
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # OpenRouter的替代方案：直接使用模型提供方的密钥
 # OPENAI_API_KEY=your_openai_key
 # GEMINI_API_KEY=your_gemini_key
@@ -237,6 +240,9 @@ TAVILY_API_KEY=your_tavily_key
 OPENROUTER_API_KEY=your_openrouter_key
 # 可选的默认模型；用户仍可在设置中选择其他模型
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# 替代方案：一个TrustedRouter密钥即可使用所有模型
+# TRUSTEDROUTER_API_KEY=your_trustedrouter_key
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # OpenRouter的替代方案：直接使用模型提供方的密钥
 # OPENAI_API_KEY=your_openai_key
 # GEMINI_API_KEY=your_gemini_key

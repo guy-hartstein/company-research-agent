@@ -10,7 +10,7 @@ import {
   SettingsPanel
 } from './components';
 import type { ResearchOutput, ResearchStatusType } from './types';
-import { useLLMSettings, type ServerConfig } from './settings';
+import { resolveGateway, useLLMSettings, type ServerConfig } from './settings';
 import { fallbackModelName, providerOf, type ModelInfo } from './models';
 import { glassStyle, fadeInAnimation } from './styles';
 
@@ -50,7 +50,7 @@ function App() {
   const [hasScrolledToStatus, setHasScrolledToStatus] = useState(false);
   const [isReportStreaming, setIsReportStreaming] = useState(false);
 
-  // LLM settings (OpenRouter key + model), server capabilities, and the OpenRouter model catalog
+  // LLM settings (gateway, key + model), server capabilities, and the gateway's model catalog
   const [llmSettings, updateLlmSettings] = useLLMSettings();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [serverConfig, setServerConfig] = useState<ServerConfig | null>(null);
@@ -63,21 +63,42 @@ function App() {
       .then((response) => (response.ok ? response.json() : null))
       .then(setServerConfig)
       .catch(() => setServerConfig(null));
+  }, []);
 
-    fetch(`${API_URL}/models`)
+  const gateway = resolveGateway(llmSettings, serverConfig);
+  const gatewayApiKey = llmSettings[gateway.keySetting].trim();
+
+  useEffect(() => {
+    // Ignore a slow response for a gateway the user has already switched away from
+    let isCurrent = true;
+    setModels([]);
+    setModelsError(null);
+    setModelsLoading(true);
+
+    fetch(`${API_URL}/models?gateway=${gateway.id}`)
       .then((response) => {
         if (!response.ok) throw new Error();
         return response.json();
       })
-      .then((data) => setModels(data.models ?? []))
-      .catch(() => setModelsError('Could not load models from OpenRouter. Check that the backend is running.'))
-      .finally(() => setModelsLoading(false));
-  }, []);
+      .then((data) => {
+        if (isCurrent) setModels(data.models ?? []);
+      })
+      .catch(() => {
+        if (isCurrent) setModelsError(`Could not load models from ${gateway.name}. Check that the backend is running.`);
+      })
+      .finally(() => {
+        if (isCurrent) setModelsLoading(false);
+      });
 
-  const selectedModel = llmSettings.model || serverConfig?.default_model || 'google/gemini-3.8-flash';
+    return () => {
+      isCurrent = false;
+    };
+  }, [gateway.id, gateway.name]);
+
+  const selectedModel = llmSettings[gateway.modelSetting] || gateway.defaultModel(serverConfig) || 'google/gemini-3.8-flash';
   const selectedModelInfo = models.find((model) => model.id === selectedModel);
-  const hasLlmProvider = !!llmSettings.openrouterApiKey.trim()
-    || !!serverConfig?.openrouter_configured
+  const hasLlmProvider = !!gatewayApiKey
+    || gateway.isConfigured(serverConfig)
     || !!serverConfig?.openai_configured;
   // Only nag once we know the server has no key of its own
   const needsLlmSetup = serverConfig !== null && !hasLlmProvider;
@@ -439,7 +460,8 @@ function App() {
         industry: formData.companyIndustry || undefined,
         hq_location: formData.companyHq || undefined,
         tavily_api_key: formData.tavilyApiKey.trim(),
-        openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined,
+        gateway: gateway.id,
+        [`${gateway.id}_api_key`]: gatewayApiKey || undefined,
         model: selectedModel,
       };
 
@@ -547,6 +569,7 @@ function App() {
           modelName={selectedModelInfo?.name ?? fallbackModelName(selectedModel)}
           modelProvider={selectedModelInfo?.provider ?? providerOf(selectedModel)}
           needsSetup={needsLlmSetup}
+          gatewayName={gateway.name}
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
 
@@ -641,6 +664,7 @@ function App() {
       <SettingsPanel
         open={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
+        gateway={gateway}
         settings={llmSettings}
         onChange={updateLlmSettings}
         serverConfig={serverConfig}
