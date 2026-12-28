@@ -188,6 +188,9 @@ TAVILY_API_KEY=your_tavily_key
 OPENROUTER_API_KEY=your_openrouter_key
 # オプションのデフォルトモデル。ユーザーは設定パネルで別のモデルを選択可能
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# 代替：TrustedRouterのキー1つですべてのモデルを利用
+# TRUSTEDROUTER_API_KEY=your_trustedrouter_key
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # OpenRouterの代替：各プロバイダーの直接キー
 # OPENAI_API_KEY=your_openai_key
 # GEMINI_API_KEY=your_gemini_key
@@ -235,6 +238,9 @@ TAVILY_API_KEY=your_tavily_key
 OPENROUTER_API_KEY=your_openrouter_key
 # オプションのデフォルトモデル。ユーザーは設定パネルで別のモデルを選択可能
 # OPENROUTER_MODEL=anthropic/claude-sonnet-5.5
+# 代替：TrustedRouterのキー1つですべてのモデルを利用
+# TRUSTEDROUTER_API_KEY=your_trustedrouter_key
+# TRUSTEDROUTER_MODEL=anthropic/claude-sonnet-5.5
 # OpenRouterの代替：各プロバイダーの直接キー
 # OPENAI_API_KEY=your_openai_key
 # GEMINI_API_KEY=your_gemini_key

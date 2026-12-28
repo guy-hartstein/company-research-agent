@@ -3,11 +3,12 @@ import { ArrowUpRight, Eye, EyeOff, KeyRound, Server, X } from 'lucide-react';
 import ModelLogo from './ModelLogo';
 import ModelSelector from './ModelSelector';
 import { fallbackModelName, providerName, providerOf, type ModelInfo } from '../models';
-import type { LLMSettings, ServerConfig } from '../settings';
+import { GATEWAYS, type Gateway, type LLMSettings, type ServerConfig } from '../settings';
 
 interface SettingsPanelProps {
   open: boolean;
   onClose: () => void;
+  gateway: Gateway;
   settings: LLMSettings;
   onChange: (patch: Partial<LLMSettings>) => void;
   serverConfig: ServerConfig | null;
@@ -22,6 +23,7 @@ const CLOSE_ANIMATION_MS = 200;
 const SettingsPanel = ({
   open,
   onClose,
+  gateway,
   settings,
   onChange,
   serverConfig,
@@ -56,7 +58,7 @@ const SettingsPanel = ({
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const focusTimer = setTimeout(() => {
-      if (!settings.openrouterApiKey && !serverConfig?.openrouter_configured) keyInputRef.current?.focus();
+      if (!settings[gateway.keySetting] && !gateway.isConfigured(serverConfig)) keyInputRef.current?.focus();
       else panelRef.current?.focus();
     }, 50);
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -74,8 +76,9 @@ const SettingsPanel = ({
 
   if (!isMounted) return null;
 
-  const hasBrowserKey = !!settings.openrouterApiKey.trim();
-  const usesOpenRouter = hasBrowserKey || !!serverConfig?.openrouter_configured;
+  const hasServerKey = gateway.isConfigured(serverConfig);
+  const hasBrowserKey = !!settings[gateway.keySetting].trim();
+  const usesGateway = hasBrowserKey || hasServerKey;
   const selected = models.find((model) => model.id === selectedModel);
   const selectedProvider = selected?.provider ?? providerOf(selectedModel);
 
@@ -102,9 +105,23 @@ const SettingsPanel = ({
 
         <div className="settings-body">
           <section className="settings-section">
+            <div className="provider-chips gateway-chips" role="group" aria-label="Gateway">
+              {Object.values(GATEWAYS).map(({ id, name }) => (
+                <button
+                  type="button"
+                  key={id}
+                  className={`provider-chip${gateway.id === id ? ' provider-chip--active' : ''}`}
+                  onClick={() => onChange({ gateway: id })}
+                  aria-pressed={gateway.id === id}
+                >
+                  <ModelLogo provider={id} size={18} />
+                  {name}
+                </button>
+              ))}
+            </div>
             <div className="settings-section-heading">
-              <label htmlFor="openrouterApiKey">OpenRouter API key</label>
-              <a href="https://openrouter.ai/keys" target="_blank" rel="noopener noreferrer" className="settings-link">
+              <label htmlFor={gateway.keySetting}>{gateway.name} API key</label>
+              <a href={gateway.keysUrl} target="_blank" rel="noopener noreferrer" className="settings-link">
                 Get a key <ArrowUpRight size={13} />
               </a>
             </div>
@@ -112,20 +129,20 @@ const SettingsPanel = ({
               <KeyRound className="settings-input-icon" size={17} strokeWidth={1.5} aria-hidden="true" />
               <input
                 ref={keyInputRef}
-                id="openrouterApiKey"
+                id={gateway.keySetting}
                 type={isKeyVisible ? 'text' : 'password'}
                 autoComplete="off"
                 spellCheck={false}
-                value={settings.openrouterApiKey}
-                onChange={(event) => onChange({ openrouterApiKey: event.target.value })}
+                value={settings[gateway.keySetting]}
+                onChange={(event) => onChange({ [gateway.keySetting]: event.target.value })}
                 className="research-input settings-key-input"
-                placeholder={serverConfig?.openrouter_configured ? 'Using key from server .env' : 'sk-or-v1-…'}
+                placeholder={hasServerKey ? 'Using key from server .env' : gateway.keyPlaceholder}
               />
               <button
                 type="button"
                 className="tavily-key-visibility"
                 onClick={() => setIsKeyVisible((visible) => !visible)}
-                aria-label={isKeyVisible ? 'Hide OpenRouter API key' : 'Show OpenRouter API key'}
+                aria-label={`${isKeyVisible ? 'Hide' : 'Show'} ${gateway.name} API key`}
               >
                 {isKeyVisible ? <EyeOff size={18} /> : <Eye size={18} />}
               </button>
@@ -133,20 +150,20 @@ const SettingsPanel = ({
             <div className="settings-key-status">
               {hasBrowserKey ? (
                 <span className="status-pill status-pill--ok">Saved in this browser</span>
-              ) : serverConfig?.openrouter_configured ? (
+              ) : hasServerKey ? (
                 <span className="status-pill status-pill--ok"><Server size={12} /> Using server key</span>
               ) : (
                 <span className="status-pill status-pill--warn">Not set</span>
               )}
               {hasBrowserKey && (
-                <button type="button" className="settings-text-button" onClick={() => onChange({ openrouterApiKey: '' })}>
+                <button type="button" className="settings-text-button" onClick={() => onChange({ [gateway.keySetting]: '' })}>
                   Remove
                 </button>
               )}
             </div>
             {!hasBrowserKey && (
               <p className="settings-help">
-                One OpenRouter key gives access to hundreds of models — no separate OpenAI or Gemini keys needed.
+                One {gateway.name} key gives access to hundreds of models — no separate OpenAI or Gemini keys needed.
                 {' '}A key pasted here is stored only in this browser and sent with your research requests.
               </p>
             )}
@@ -163,17 +180,18 @@ const SettingsPanel = ({
                 <p className="selected-model-meta">{providerName(selectedProvider)} · {selectedModel}</p>
               </div>
             </div>
-            {!usesOpenRouter && serverConfig?.openai_configured && (
+            {!usesGateway && serverConfig?.openai_configured && (
               <p className="settings-notice">
-                No OpenRouter key yet, so research uses the server's OpenAI/Gemini keys. Add a key to use the model you pick.
+                No {gateway.name} key yet, so research uses the server's OpenAI/Gemini keys. Add a key to use the model you pick.
               </p>
             )}
             <ModelSelector
               models={models}
               isLoading={modelsLoading}
               loadError={modelsError}
+              gatewayName={gateway.name}
               value={selectedModel}
-              onChange={(model) => onChange({ model })}
+              onChange={(model) => onChange({ [gateway.modelSetting]: model })}
             />
           </section>
         </div>

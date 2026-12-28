@@ -13,13 +13,14 @@ interface ModelSelectorProps {
   models: ModelInfo[];
   isLoading: boolean;
   loadError: string | null;
+  gatewayName: string;
   value: string;
   onChange: (modelId: string) => void;
 }
 
 const MAX_PROVIDER_CHIPS = 10;
 
-const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelSelectorProps) => {
+const ModelSelector = ({ models, isLoading, loadError, gatewayName, value, onChange }: ModelSelectorProps) => {
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -130,7 +131,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
       <div className="model-list" id="model-listbox" role="listbox" aria-label="Models" ref={listRef}>
         {isLoading && (
           <div className="model-list-state">
-            <Loader2 size={18} className="animate-spin" /> Loading models from OpenRouter…
+            <Loader2 size={18} className="animate-spin" /> Loading models from {gatewayName}…
           </div>
         )}
         {!isLoading && loadError && <div className="model-list-state">{loadError}</div>}
@@ -181,7 +182,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
             )
           )}
       </div>
-      <p className="model-list-footnote">Prices are per 1M tokens, as listed by OpenRouter.</p>
+      <p className="model-list-footnote">Prices are per 1M tokens, as listed by {gatewayName}.</p>
     </div>
   );
 };

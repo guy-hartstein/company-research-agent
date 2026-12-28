@@ -5,10 +5,11 @@ interface HeaderProps {
   modelName: string;
   modelProvider: string;
   needsSetup: boolean;
+  gatewayName: string;
   onOpenSettings: () => void;
 }
 
-const Header = ({ modelName, modelProvider, needsSetup, onOpenSettings }: HeaderProps) => (
+const Header = ({ modelName, modelProvider, needsSetup, gatewayName, onOpenSettings }: HeaderProps) => (
   <header>
     <nav className="site-nav" aria-label="Main navigation">
       <a href="https://tavily.com" target="_blank" rel="noopener noreferrer" className="brand-link" aria-label="Tavily website">
@@ -22,7 +23,7 @@ const Header = ({ modelName, modelProvider, needsSetup, onOpenSettings }: Header
           aria-label={`Settings — current model: ${modelName}`}
         >
           {needsSetup ? (
-            <span className="model-pill-label">Add OpenRouter key</span>
+            <span className="model-pill-label">Add {gatewayName} key</span>
           ) : (
             <>
               <ModelLogo provider={modelProvider} size={24} />

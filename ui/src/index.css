@@ -242,6 +242,8 @@
   .provider-chip:hover { background: var(--color-beige); }
   .provider-chip--active { border-color: #080808; background: #080808; color: #fff; }
   .provider-chip--active:hover { background: #080808; }
+  .gateway-chips { margin: 0 0 14px; padding: 0; mask-image: none; }
+  .gateway-chips .provider-chip:first-child { padding-left: 6px; }
   .model-list { flex: 1 1 0; min-height: 260px; margin: 0 -8px; padding: 0 8px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
   .model-section-title { position: sticky; top: 0; z-index: 1; margin: 0; padding: 10px 6px 6px; background: linear-gradient(#fffcf6 70%, #fffcf600); font-size: 11px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--color-black-60); }
   .model-option { display: flex; align-items: center; gap: 12px; padding: 9px 10px; border-radius: 12px; cursor: pointer; transition: background 120ms; }

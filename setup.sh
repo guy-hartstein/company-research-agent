@@ -156,10 +156,16 @@ if [ "$setup_env" = true ]; then
     echo -n "OpenRouter API Key (recommended - press enter to skip): "
     read -r openrouter_key
 
+    trustedrouter_key=""
     gemini_key=""
     openai_key=""
     if [ -z "$openrouter_key" ]; then
-        echo -e "\n${YELLOW}No OpenRouter key entered. You can use direct provider keys instead (or add an OpenRouter key in Settings later).${NC}"
+        echo -e "\n${BLUE}TrustedRouter also covers every model with one key: https://trustedrouter.com/console/api-keys?utm_source=company-research-agent${NC}"
+        echo -n "TrustedRouter API Key (press enter to skip): "
+        read -r trustedrouter_key
+    fi
+    if [ -z "$openrouter_key" ] && [ -z "$trustedrouter_key" ]; then
+        echo -e "\n${YELLOW}No OpenRouter or TrustedRouter key entered. You can use direct provider keys instead (or add a key in Settings later).${NC}"
         echo -n "OpenAI API Key (press enter to skip): "
         read -r openai_key
         echo -n "Google Gemini API Key (optional - press enter to skip): "
@@ -172,6 +178,7 @@ if [ "$setup_env" = true ]; then
     cat > .env << EOL
 TAVILY_API_KEY=$tavily_key
 OPENROUTER_API_KEY=$openrouter_key
+TRUSTEDROUTER_API_KEY=$trustedrouter_key
 OPENAI_API_KEY=$openai_key
 GEMINI_API_KEY=$gemini_key
 EOL
