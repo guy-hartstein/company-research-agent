@@ -78,6 +78,7 @@ function App() {
   const selectedModelInfo = models.find((model) => model.id === selectedModel);
   const hasLlmProvider = !!llmSettings.openrouterApiKey.trim()
     || !!serverConfig?.openrouter_configured
+    || !!serverConfig?.atlascloud_configured
     || !!serverConfig?.openai_configured;
   // Only nag once we know the server has no key of its own
   const needsLlmSetup = serverConfig !== null && !hasLlmProvider;

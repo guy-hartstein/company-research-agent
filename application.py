@@ -184,6 +184,7 @@ async def get_config():
     """Report which LLM credentials the server already has, without exposing them."""
     return {
         "openrouter_configured": bool(os.getenv("OPENROUTER_API_KEY")),
+        "atlascloud_configured": bool(os.getenv("ATLASCLOUD_API_KEY")),
         "openai_configured": bool(os.getenv("OPENAI_API_KEY")),
         "default_model": os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL,
     }

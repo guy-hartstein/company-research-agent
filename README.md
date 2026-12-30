@@ -136,7 +136,7 @@ curl -X POST http://localhost:8000/research \
   }'
 ```
 
-`model` and `openrouter_api_key` are optional. When `openrouter_api_key` is omitted, the backend uses `OPENROUTER_API_KEY` from its environment; when neither is set, it falls back to OpenAI/Gemini and ignores `model`.
+`model` and `openrouter_api_key` are optional. When `openrouter_api_key` is omitted, the backend uses `OPENROUTER_API_KEY` from its environment; when neither is set, it uses Atlas Cloud (`ATLASCLOUD_API_KEY`, model from `ATLASCLOUD_MODEL`) if configured, otherwise OpenAI/Gemini, and ignores `model`.
 
 ## Configuration reference
 
@@ -145,13 +145,15 @@ curl -X POST http://localhost:8000/research \
 | `TAVILY_API_KEY` | No | Backend fallback for research and curation; visitors can supply their own key in the UI |
 | `OPENROUTER_API_KEY` | No* | All LLM steps via OpenRouter; users can supply their own key in Settings instead |
 | `OPENROUTER_MODEL` | No | Default OpenRouter model (`google/gemini-3.8-flash` if unset) |
-| `OPENAI_API_KEY` | No* | Research and editing when no OpenRouter key is available |
+| `ATLASCLOUD_API_KEY` | No* | All LLM steps via [Atlas Cloud](https://www.atlascloud.ai/docs?utm_source=github&utm_medium=link&utm_campaign=company-research-agent) when no OpenRouter key is available; server-side only |
+| `ATLASCLOUD_MODEL` | No | Atlas Cloud model (`deepseek-ai/deepseek-v4-flash` if unset) |
+| `OPENAI_API_KEY` | No* | Research and editing when no OpenRouter or Atlas Cloud key is available |
 | `GEMINI_API_KEY` | No | Briefing synthesis when no OpenRouter key is available (falls back to OpenAI) |
 | `MONGODB_URI` | No | Backend job/report persistence |
 | `VITE_API_URL` | Yes | Frontend API connection |
 | `VITE_GOOGLE_MAPS_API_KEY` | No | Frontend location autocomplete |
 
-\* An LLM key is needed from somewhere: `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or an OpenRouter key entered in the app's Settings.
+\* An LLM key is needed from somewhere: `OPENROUTER_API_KEY`, `ATLASCLOUD_API_KEY`, `OPENAI_API_KEY`, or an OpenRouter key entered in the app's Settings.
 
 ## License
 
