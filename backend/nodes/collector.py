@@ -18,6 +18,8 @@ class Collector:
             'industry_data': '🏭 Industry',
             'company_data': '🏢 Company'
         }
+        if state.get('report_type') == 'acquisition':
+            research_types['acquisition_data'] = '🤝 Acquisition'
         
         for data_field, label in research_types.items():
             data = state.get(data_field, {})

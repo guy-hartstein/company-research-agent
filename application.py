@@ -19,7 +19,7 @@ from backend.graph import Graph
 from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL
 from backend.services.mongodb import MongoDBService
 from backend.services.pdf_service import PDFService
-from backend.classes.state import EventQueue, job_status
+from backend.classes.state import EventQueue, ReportType, job_status
 
 # Load environment variables from .env file at startup
 env_path = Path(__file__).parent / '.env'
@@ -59,6 +59,7 @@ class ResearchRequest(BaseModel):
     tavily_api_key: str | None = None
     openrouter_api_key: str | None = None
     model: str | None = None
+    report_type: ReportType = "standard"
 
 class PDFGenerationRequest(BaseModel):
     report_content: str
@@ -121,6 +122,7 @@ async def process_research(job_id: str, data: ResearchRequest):
             tavily_api_key=data.tavily_api_key,
             openrouter_api_key=data.openrouter_api_key,
             model=data.model,
+            report_type=data.report_type,
         )
 
         final_state = {}

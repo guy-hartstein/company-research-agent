@@ -105,6 +105,35 @@ Key requirements:
 5. Never use ### headers, only bullet points
 6. Provide only the briefing. Do not provide explanations or commentary."""
 
+ACQUISITION_BRIEFING_PROMPT = """Create a focused briefing on {company}, a {industry} company based in {hq_location}, for a reader who is assessing it as an acquisition target.
+Key requirements:
+1. Structure using these headers and bullet points:
+
+### Service Lines
+* List each distinct service or product line
+* Say whether it is contract, repeat, or project work when the documents say so
+
+### Geographic Footprint
+* List offices, branches, and service areas
+
+### Ownership & Key People
+* State who owns the company and its ownership history (founder, family, private equity, public)
+* List roles that depend on one person, such as an owner who also leads sales or holds a required license
+
+### Automation Opportunities
+* List manual or repetitive processes that the documents describe, and how software could reduce that work
+
+### Open Questions
+* List the facts a buyer should confirm that the documents do not settle
+
+2. Each bullet must be a single, complete fact
+3. No paragraphs, only bullet points
+4. Use only the documents. Start a bullet with "Possible:" when it is your inference and not a stated fact
+5. Omit a header when the documents have nothing for it, except Open Questions
+6. NEVER speculate about anyone's age, health, family, or willingness to sell
+7. NEVER estimate revenue, earnings, or a purchase price
+8. Provide only the briefing. No explanations or commentary."""
+
 BRIEFING_ANALYSIS_INSTRUCTION = """Analyze the following documents and extract key information. Provide only the briefing, no explanations or commentary:"""
 
 
@@ -139,10 +168,22 @@ Strictly enforce this EXACT document structure:
 ## Financial Overview
 [Financial content with ### subsections]
 
-## News
+{acquisition_section}## News
 [News content with ### subsections]
 
 Return the report in clean markdown format. No explanations or commentary."""
+
+def acquisition_prompt_parts(include: bool) -> dict[str, str]:
+    """Values for the acquisition placeholders in the editor prompts, empty for a standard report."""
+    if not include:
+        return {"acquisition_section": "", "acquisition_header": ""}
+    return {
+        "acquisition_section": (
+            "## Acquisition Profile\n"
+            "[Acquisition content with ### subsections. Keep every \"Possible:\" label and the Open Questions]\n\n"
+        ),
+        "acquisition_header": "   - ## Acquisition Profile\n",
+    }
 
 CONTENT_SWEEP_SYSTEM_MESSAGE = "You are an expert markdown formatter that ensures consistent document structure."
 
@@ -167,7 +208,7 @@ Strictly enforce this document structure:
 ## Financial Overview
 [Financial content with ### subsections]
 
-## News
+{acquisition_section}## News
 [News content with ### subsections]
 
 ## References
@@ -179,7 +220,7 @@ Critical rules:
    - ## Company Overview
    - ## Industry Overview
    - ## Financial Overview
-   - ## News
+{acquisition_header}   - ## News
    - ## References
 3. NO OTHER ## HEADERS ARE ALLOWED
 4. Use ### for subsections in Company/Industry/Financial sections
@@ -223,6 +264,11 @@ NEWS_SCANNER_QUERY_PROMPT = """Generate queries on the recent news coverage of {
 - Recent company announcements
 - Press releases
 - New partnerships
+"""
+
+ACQUISITION_ANALYST_QUERY_PROMPT = """Generate queries on {company} in the {industry} industry as an acquisition target such as:
+- Service lines, office locations and service areas
+- Ownership, founder and years in business
 """
 
 QUERY_FORMAT_GUIDELINES = """

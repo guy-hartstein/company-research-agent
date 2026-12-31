@@ -104,6 +104,12 @@
   .company-subfields { position: relative; z-index: 0; isolation: isolate; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; padding-top: 22px; border-top: 1px solid var(--color-black-10); }
   .company-subfields .field-label { font-size: 12px; flex-wrap: wrap; }
   .company-subfields .research-input { font-size: 13px; }
+  .report-type-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .report-type-option { position: relative; cursor: pointer; font-size: 13px; }
+  .report-type-option input { position: absolute; opacity: 0; }
+  .report-type-option span { display: block; padding: 9px 14px; border: 1px solid var(--color-black-10); border-radius: 999px; transition: background 150ms, border-color 150ms; }
+  .report-type-option input:checked + span { border-color: var(--color-primary-blue); background: #2677ff12; }
+  .report-type-option input:focus-visible + span { box-shadow: 0 0 0 3px #2677ff33; }
   .company-options { z-index: 50; position: absolute; top: calc(100% + 8px); left: 0; right: 0; padding: 8px; background: #fffcf6b3; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border: 1px solid #fffcf6cc; border-radius: 12px; box-shadow: 0 10px 28px #3c3a2614; transform-origin: top center; animation: company-options-pop-in 180ms cubic-bezier(.16, 1, .3, 1) both; }
   .company-options::before { content: ''; position: absolute; top: -12px; right: 0; left: 0; height: 12px; }
   .company-options--closing { pointer-events: none; animation: company-options-pop-out 140ms cubic-bezier(.4, 0, 1, 1) both; }

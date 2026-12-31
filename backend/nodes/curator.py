@@ -81,7 +81,8 @@ class Curator:
             'financial_data': ('💰 Financial', 'financial'),
             'news_data': ('📰 News', 'news'),
             'industry_data': ('🏭 Industry', 'industry'),
-            'company_data': ('🏢 Company', 'company')
+            'company_data': ('🏢 Company', 'company'),
+            'acquisition_data': ('🤝 Acquisition', 'acquisition')
         }
 
         # Process each data type

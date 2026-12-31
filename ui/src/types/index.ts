@@ -10,12 +10,19 @@ export type ResearchOutput = {
   };
 };
 
-export type EnrichmentCounts = {
-  company: { total: number; enriched: number };
-  industry: { total: number; enriched: number };
-  financial: { total: number; enriched: number };
-  news: { total: number; enriched: number };
-};
+export type ReportType = 'standard' | 'acquisition';
+
+export type ResearchCategory = 'company' | 'industry' | 'financial' | 'news' | 'acquisition';
+
+// Partial because the acquisition category only exists for acquisition reports
+export type EnrichmentCounts = Partial<Record<ResearchCategory, { total: number; enriched: number }>>;
+
+export type BriefingStatus = Partial<Record<ResearchCategory, boolean>>;
+
+export const categoriesFor = (reportType: ReportType): ResearchCategory[] =>
+  reportType === 'acquisition'
+    ? ['company', 'industry', 'financial', 'acquisition', 'news']
+    : ['company', 'industry', 'financial', 'news'];
 
 export type GlassStyle = {
   base: string;
@@ -40,6 +47,7 @@ export type ResearchStatusProps = {
 };
 
 export type ResearchQueriesProps = {
+  categories: ResearchCategory[];
   queries: Array<{
     text: string;
     number: number;
