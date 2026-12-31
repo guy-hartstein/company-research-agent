@@ -38,8 +38,8 @@ class BaseResearcher:
     async def generate_queries(self, state: Dict, prompt: str):
         """Generate search queries and yield events as they're created"""
         company = state.get("company", "Unknown Company")
-        industry = state.get("industry", "Unknown Industry")
-        hq_location = state.get("hq_location", "Unknown")
+        industry = state.get("industry") or "Unknown"
+        hq_location = state.get("hq_location") or "Unknown"
         current_year = datetime.now().year
         job_id = state.get("job_id")
         
@@ -72,7 +72,7 @@ class BaseResearcher:
                 "hq_location": hq_location,
                 "year": current_year,
                 "date": datetime.now().strftime("%B %d, %Y"),
-                "task_prompt": prompt,
+                "task_prompt": prompt.format(company=company, industry=industry),
                 "format_guidelines": QUERY_FORMAT_GUIDELINES.format(company=company)
             }):
                 current_query += chunk.content
