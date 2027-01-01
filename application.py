@@ -1,6 +1,7 @@
 import asyncio
 import json
 import logging
+import math
 import os
 import time
 import uuid
@@ -196,7 +197,34 @@ def _per_million(price: str | None) -> float | None:
         value = float(price)
     except (TypeError, ValueError):
         return None
-    return round(value * 1_000_000, 4) if value >= 0 else None
+    value *= 1_000_000
+    return round(value, 4) if math.isfinite(value) and value >= 0 else None
+
+def _parse_models(payload: object) -> list[dict]:
+    if not isinstance(payload, dict) or payload.get("error") or not isinstance(payload.get("data"), list):
+        raise ValueError("Invalid model catalog")
+
+    models = []
+    for row in payload["data"]:
+        model_id = row["id"].strip()
+        if not model_id:
+            continue
+        outputs = (row.get("architecture") or {}).get("output_modalities") or ["text"]
+        prices = row.get("pricing") or {}
+        prompt_price = _per_million(prices.get("prompt"))
+        if model_id.endswith(":batch") or "text" not in outputs or prompt_price is None:
+            continue
+        models.append({
+            "id": model_id,
+            "name": (row.get("name") or model_id).split(": ", 1)[-1],
+            "provider": model_id.lstrip("~").split("/", 1)[0],
+            "context_length": row.get("context_length"),
+            "prompt_price": prompt_price,
+            "completion_price": _per_million(prices.get("completion")),
+            "created": row.get("created") or 0,
+        })
+    return sorted(models, key=lambda model: model["created"], reverse=True)
+
 
 @app.get("/models")
 async def list_models():
@@ -208,34 +236,16 @@ async def list_models():
         async with httpx.AsyncClient(timeout=15) as client:
             response = await client.get(f"{OPENROUTER_BASE_URL}/models")
             response.raise_for_status()
-            raw_models = response.json().get("data", [])
-    except Exception as e:
-        logger.warning(f"Failed to fetch OpenRouter models: {e}")
+            models = _parse_models(response.json())
+    except Exception as exc:
+        logger.warning("Failed to refresh OpenRouter models (%s)", type(exc).__name__)
         if _models_cache["models"]:
             return {"models": _models_cache["models"]}
-        raise HTTPException(status_code=502, detail="Could not load models from OpenRouter")
-
-    models = []
-    for m in raw_models:
-        model_id = m.get("id", "")
-        output_modalities = (m.get("architecture") or {}).get("output_modalities") or ["text"]
-        prompt_price = _per_million((m.get("pricing") or {}).get("prompt"))
-        if model_id.endswith(":batch") or "text" not in output_modalities or prompt_price is None:
-            continue
-        name = m.get("name") or model_id
-        models.append({
-            "id": model_id,
-            "name": name.split(": ", 1)[-1],
-            "provider": model_id.lstrip("~").split("/", 1)[0],
-            "context_length": m.get("context_length"),
-            "prompt_price": prompt_price,
-            "completion_price": _per_million((m.get("pricing") or {}).get("completion")),
-            "created": m.get("created", 0),
-        })
-    models.sort(key=lambda model: model["created"], reverse=True)
+        raise HTTPException(status_code=502, detail="Could not load models from OpenRouter") from None
 
     _models_cache.update(fetched_at=time.time(), models=models)
     return {"models": models}
+
 
 @app.get("/research/pdf/{filename}")
 async def get_pdf(filename: str):
