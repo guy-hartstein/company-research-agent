@@ -193,7 +193,7 @@
 
   .settings-root { position: fixed; inset: 0; z-index: 100; }
   .settings-backdrop { position: absolute; inset: 0; background: #3c3a3933; backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); animation: settings-fade-in 200ms ease-out both; }
-  .settings-panel { position: absolute; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; width: min(540px, calc(100vw - 24px)); border: 1px solid var(--color-white); border-radius: 24px; background: #fefcf5f2; backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px); box-shadow: 0 24px 64px #3c3a3929, 0 2px 8px #3c3a3910; outline: none; animation: settings-slide-in 320ms cubic-bezier(.16, 1, .3, 1) both; }
+  .settings-panel { position: absolute; top: 12px; right: 12px; bottom: 12px; display: flex; flex-direction: column; width: min(540px, calc(100vw - 24px)); border: 1px solid var(--color-white); border-radius: 24px; background: var(--color-background); box-shadow: 0 24px 64px #3c3a3929, 0 2px 8px #3c3a3910; outline: none; animation: settings-slide-in 320ms cubic-bezier(.16, 1, .3, 1) both; }
   .settings-root--closing { pointer-events: none; }
   .settings-root--closing .settings-backdrop { animation: settings-fade-out 200ms ease-in both; }
   .settings-root--closing .settings-panel { animation: settings-slide-out 200ms cubic-bezier(.4, 0, 1, 1) both; }
@@ -211,7 +211,7 @@
   .gateway-choices .provider-chip { flex: 1; justify-content: center; min-height: 36px; padding: 5px 8px; }
   .settings-link:disabled { opacity: .55; cursor: not-allowed; text-decoration: none; }
   .settings-section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
-  .settings-link { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--color-primary-blue); }
+  .settings-link { display: inline-flex; align-items: center; gap: 2px; min-height: 32px; font-size: 12px; font-weight: 500; color: color-mix(in srgb, var(--color-primary-blue) 80%, black); }
   .settings-link:hover { text-decoration: underline; }
   .settings-input-icon { position: absolute; left: 15px; top: 50%; transform: translateY(-50%); stroke: var(--color-black-60); pointer-events: none; }
   .settings-key-input { padding-right: 46px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; }
