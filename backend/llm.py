@@ -20,9 +20,14 @@ Role = Literal["research", "briefing", "editor"]
 
 # Direct-provider models used when OpenRouter is not configured
 _OPENAI_MODELS: dict[Role, str] = {
-    "research": "gpt-5.1",
-    "briefing": "gpt-5.1",
-    "editor": "gpt-4o",
+    "research": "gpt-6.2-sol",
+    "briefing": "gpt-6.2-sol",
+    "editor": "gpt-6-luna",
+}
+# Roles not listed use the model's default effort (gpt-6.2-sol rejects "none").
+# The editor only rewrites text, so reasoning would just delay the streamed report.
+_OPENAI_REASONING_EFFORT: dict[Role, str] = {
+    "editor": "none",
 }
 _GEMINI_BRIEFING_MODEL = "gemini-3.5-flash-lite"
 
@@ -77,9 +82,10 @@ def create_llm(role: Role, config: LLMConfig | None = None, *, streaming: bool =
             "No LLM provider configured. Add an OpenRouter API key in Settings, "
             "or set OPENROUTER_API_KEY (or OPENAI_API_KEY) in the backend .env file."
         )
+    # No temperature: these models can reject any value but the default
     return ChatOpenAI(
         model=_OPENAI_MODELS[role],
-        temperature=0,
+        reasoning_effort=_OPENAI_REASONING_EFFORT.get(role),
         streaming=streaming,
         api_key=openai_key,
     )

@@ -41,8 +41,8 @@ class Editor:
         # Update context with values from state
         self.context = {
             "company": company,
-            "industry": state.get('industry', 'Unknown'),
-            "hq_location": state.get('hq_location', 'Unknown')
+            "industry": state.get('industry') or 'Unknown',
+            "hq_location": state.get('hq_location') or 'Unknown'
         }
         
         msg = [f"📑 Compiling final report for {company}..."]
