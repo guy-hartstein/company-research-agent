@@ -163,7 +163,12 @@ const SettingsPanel = ({
                 <p className="selected-model-meta">{providerName(selectedProvider)} · {selectedModel}</p>
               </div>
             </div>
-            {!usesOpenRouter && serverConfig?.openai_configured && (
+            {!usesOpenRouter && serverConfig?.atlascloud_configured && (
+              <p className="settings-notice">
+                No OpenRouter key yet, so research uses the server's Atlas Cloud key and model. Add a key to use the model you pick.
+              </p>
+            )}
+            {!usesOpenRouter && !serverConfig?.atlascloud_configured && serverConfig?.openai_configured && (
               <p className="settings-notice">
                 No OpenRouter key yet, so research uses the server's OpenAI/Gemini keys. Add a key to use the model you pick.
               </p>

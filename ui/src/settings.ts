@@ -7,6 +7,7 @@ export interface LLMSettings {
 
 export interface ServerConfig {
   openrouter_configured: boolean;
+  atlascloud_configured: boolean;
   openai_configured: boolean;
   default_model: string;
 }
