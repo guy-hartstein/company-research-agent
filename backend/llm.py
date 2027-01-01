@@ -20,12 +20,12 @@ Role = Literal["research", "briefing", "editor"]
 
 # Direct-provider models used when OpenRouter is not configured
 _OPENAI_MODELS: dict[Role, str] = {
-    "research": "gpt-5.1",
-    "briefing": "gpt-5.1",
+    "research": "gpt-6.2-sol",
+    "briefing": "gpt-6.2-sol",
     "editor": "gpt-6-luna",
 }
-# Roles not listed use the model's default effort. The editor only rewrites text, so
-# reasoning would just delay the streamed report.
+# Roles not listed use the model's default effort (gpt-6.2-sol rejects "none").
+# The editor only rewrites text, so reasoning would just delay the streamed report.
 _OPENAI_REASONING_EFFORT: dict[Role, str] = {
     "editor": "none",
 }
