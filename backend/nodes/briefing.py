@@ -158,8 +158,8 @@ class Briefing:
         
         context = {
             "company": company,
-            "industry": state.get('industry', 'Unknown'),
-            "hq_location": state.get('hq_location', 'Unknown'),
+            "industry": state.get('industry') or 'Unknown',
+            "hq_location": state.get('hq_location') or 'Unknown',
             "job_id": state.get('job_id')
         }
         
