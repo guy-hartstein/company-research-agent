@@ -9,7 +9,15 @@ import {
   ResearchBriefings,
   SettingsPanel
 } from './components';
-import type { ResearchOutput, ResearchStatusType } from './types';
+import {
+  categoriesFor,
+  type BriefingStatus,
+  type EnrichmentCounts,
+  type ReportType,
+  type ResearchCategory,
+  type ResearchOutput,
+  type ResearchStatusType
+} from './types';
 import { useLLMSettings, type ServerConfig } from './settings';
 import { fallbackModelName, providerOf, type ModelInfo } from './models';
 import { glassStyle, fadeInAnimation } from './styles';
@@ -33,18 +41,11 @@ function App() {
   const [queries, setQueries] = useState<Array<{ text: string; number: number; category: string }>>([]);
   const [streamingQueries, setStreamingQueries] = useState<Record<string, { text: string; number: number; category: string; isComplete: boolean }>>({});
   const [isQueriesExpanded, setIsQueriesExpanded] = useState(true);
-  const [enrichmentCounts, setEnrichmentCounts] = useState<{
-    company: { total: number; enriched: number };
-    industry: { total: number; enriched: number };
-    financial: { total: number; enriched: number };
-    news: { total: number; enriched: number };
-  } | undefined>(undefined);
-  const [briefingStatus, setBriefingStatus] = useState({
-    company: false,
-    industry: false,
-    financial: false,
-    news: false
-  });
+  const [enrichmentCounts, setEnrichmentCounts] = useState<EnrichmentCounts | undefined>(undefined);
+  const [briefingStatus, setBriefingStatus] = useState<BriefingStatus>({});
+  // Report type of the research on screen, which decides the categories shown
+  const [reportType, setReportType] = useState<ReportType>('standard');
+  const categories = categoriesFor(reportType);
   const [isEnrichmentExpanded, setIsEnrichmentExpanded] = useState(true);
   const [isBriefingExpanded, setIsBriefingExpanded] = useState(true);
   const [hasScrolledToStatus, setHasScrolledToStatus] = useState(false);
@@ -131,12 +132,7 @@ function App() {
       setQueries([]);
       setStreamingQueries({});
       setEnrichmentCounts(undefined);
-      setBriefingStatus({
-        company: false,
-        industry: false,
-        financial: false,
-        news: false
-      });
+      setBriefingStatus({});
       setIsQueriesExpanded(true);
       setIsEnrichmentExpanded(true);
       setIsBriefingExpanded(true);
@@ -147,7 +143,7 @@ function App() {
   };
 
   // Stream research results via SSE
-  const streamResults = (jobId: string) => {
+  const streamResults = (jobId: string, jobCategories: ResearchCategory[]) => {
     const eventSource = new EventSource(`${API_URL}/research/${jobId}/stream`);
     eventSourceRef.current = eventSource;
 
@@ -163,6 +159,7 @@ function App() {
             'news_scanner': 'Search',
             'industry_analyst': 'Search',
             'company_analyst': 'Search',
+            'acquisition_analyst': 'Search',
             'collector': 'Search',
             'curator': 'Enriching',
             'enricher': 'Enriching',
@@ -181,7 +178,7 @@ function App() {
           });
           
           // Update phase based on step
-          if (['grounding', 'financial_analyst', 'news_scanner', 'industry_analyst', 'company_analyst', 'collector'].includes(data.step)) {
+          if (['grounding', 'financial_analyst', 'news_scanner', 'industry_analyst', 'company_analyst', 'acquisition_analyst', 'collector'].includes(data.step)) {
             setCurrentPhase('search');
           } else if (['curator', 'enricher'].includes(data.step)) {
             setCurrentPhase('enrichment');
@@ -261,7 +258,7 @@ function App() {
                 total: data.total || 0,
                 enriched: 0
               }
-            } as typeof enrichmentCounts));
+            }));
           }
           // Collapse queries section when moving to enrichment
           setTimeout(() => {
@@ -277,7 +274,7 @@ function App() {
           });
           // Update enriched count if provided
           if (data.category && data.enriched !== undefined) {
-            const category = data.category as 'company' | 'industry' | 'financial' | 'news';
+            const category = data.category as ResearchCategory;
             setEnrichmentCounts(prev => {
               if (!prev) return prev;
               return {
@@ -286,7 +283,7 @@ function App() {
                   total: prev[category]?.total || data.total || 0,
                   enriched: data.enriched
                 }
-              } as typeof enrichmentCounts;
+              };
             });
           }
         } else if (data.type === 'briefing_start') {
@@ -311,13 +308,13 @@ function App() {
           // Mark briefing as complete for this category
           if (data.category) {
             setBriefingStatus(prev => {
-              const newBriefingStatus = {
+              const newBriefingStatus: BriefingStatus = {
                 ...prev,
                 [data.category]: true
               };
               
               // Check if all briefings are complete
-              const allBriefingsComplete = Object.values(newBriefingStatus).every(status => status);
+              const allBriefingsComplete = jobCategories.every(category => newBriefingStatus[category]);
               
               // Collapse briefing section when all briefings are complete
               if (allBriefingsComplete) {
@@ -394,6 +391,7 @@ function App() {
     companyHq: string;
     companyIndustry: string;
     tavilyApiKey: string;
+    reportType: ReportType;
   }) => {
 
     // Clear any existing errors first
@@ -418,6 +416,7 @@ function App() {
 
     setIsResearching(true);
     setOriginalCompanyName(formData.companyName);
+    setReportType(formData.reportType);
     setStatus({
       step: "Processing",
       message: "Starting research..."
@@ -441,6 +440,7 @@ function App() {
         tavily_api_key: formData.tavilyApiKey.trim(),
         openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined,
         model: selectedModel,
+        report_type: formData.reportType,
       };
 
       const response = await fetch(url, {
@@ -461,7 +461,7 @@ function App() {
       const data = await response.json();
 
       if (data.job_id) {
-        streamResults(data.job_id);
+        streamResults(data.job_id, categoriesFor(formData.reportType));
       } else {
         throw new Error("No job ID received");
       }
@@ -603,6 +603,7 @@ function App() {
         {/* Research Briefings - show once briefing starts and keep visible */}
         {(currentPhase === 'briefing' || currentPhase === 'complete') && (
           <ResearchBriefings
+            categories={categories}
             briefingStatus={briefingStatus}
             isExpanded={isBriefingExpanded}
             onToggleExpand={() => setIsBriefingExpanded(!isBriefingExpanded)}
@@ -613,6 +614,7 @@ function App() {
         {/* Curation and Extraction - show once enrichment starts and keep visible */}
         {(currentPhase === 'enrichment' || currentPhase === 'briefing' || currentPhase === 'complete') && enrichmentCounts && (
           <CurationExtraction
+            categories={categories}
             enrichmentCounts={enrichmentCounts}
             isExpanded={isEnrichmentExpanded}
             onToggleExpand={() => setIsEnrichmentExpanded(!isEnrichmentExpanded)}
@@ -624,6 +626,7 @@ function App() {
         {/* Research Queries - always at the bottom when visible */}
         {(queries.length > 0 || Object.keys(streamingQueries).length > 0) && (
           <ResearchQueries
+            categories={categories}
             queries={queries}
             streamingQueries={streamingQueries}
             isExpanded={isQueriesExpanded}

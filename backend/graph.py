@@ -4,7 +4,7 @@ from typing import Any, AsyncIterator, Dict
 from langchain_core.messages import SystemMessage
 from langgraph.graph import StateGraph
 
-from .classes.state import InputState
+from .classes.state import InputState, ReportType
 from .llm import LLMConfig
 from .nodes import GroundingNode
 from .nodes.briefing import Briefing
@@ -13,6 +13,7 @@ from .nodes.curator import Curator
 from .nodes.editor import Editor
 from .nodes.enricher import Enricher
 from .nodes.researchers import (
+    AcquisitionAnalyst,
     CompanyAnalyzer,
     FinancialAnalyst,
     IndustryAnalyzer,
@@ -23,7 +24,8 @@ logger = logging.getLogger(__name__)
 
 class Graph:
     def __init__(self, company=None, url=None, hq_location=None, industry=None, job_id=None, tavily_api_key=None,
-                 openrouter_api_key=None, model=None):
+                 openrouter_api_key=None, model=None, report_type: ReportType = "standard"):
+        self.report_type = report_type
         self.tavily_api_key = tavily_api_key
         self.llm_config = LLMConfig.resolve(openrouter_api_key, model)
         # Initialize InputState
@@ -33,6 +35,7 @@ class Graph:
             hq_location=hq_location,
             industry=industry,
             job_id=job_id,
+            report_type=report_type,
             messages=[
                 SystemMessage(content="Expert researcher starting investigation")
             ]
@@ -49,6 +52,8 @@ class Graph:
         self.news_scanner = NewsScanner(self.tavily_api_key, self.llm_config)
         self.industry_analyst = IndustryAnalyzer(self.tavily_api_key, self.llm_config)
         self.company_analyst = CompanyAnalyzer(self.tavily_api_key, self.llm_config)
+        if self.report_type == "acquisition":
+            self.acquisition_analyst = AcquisitionAnalyst(self.tavily_api_key, self.llm_config)
         self.collector = Collector()
         self.curator = Curator()
         self.enricher = Enricher(self.tavily_api_key)
@@ -81,6 +86,9 @@ class Graph:
             "industry_analyst", 
             "company_analyst"
         ]
+        if self.report_type == "acquisition":
+            self.workflow.add_node("acquisition_analyst", self.acquisition_analyst.run)
+            research_nodes.append("acquisition_analyst")
 
         # Connect grounding to all research nodes
         for node in research_nodes:

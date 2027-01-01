@@ -1,11 +1,12 @@
 import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
-import type { EnrichmentCounts } from '../types';
+import type { EnrichmentCounts, ResearchCategory } from '../types';
 import { glassStyle } from '../styles';
 import { useCountUp } from '../hooks/useSmooth';
 
 const CountUp = ({ value }: { value: number }) => <>{useCountUp(value)}</>;
 
 interface CurationExtractionProps {
+  categories: ResearchCategory[];
   enrichmentCounts: EnrichmentCounts | undefined;
   isExpanded: boolean;
   onToggleExpand: () => void;
@@ -14,6 +15,7 @@ interface CurationExtractionProps {
 }
 
 const CurationExtraction = ({
+  categories,
   enrichmentCounts,
   isExpanded,
   onToggleExpand,
@@ -45,9 +47,9 @@ const CurationExtraction = ({
       <div className={`overflow-hidden transition-all duration-500 ease-in-out ${
         isExpanded ? 'mt-4 max-h-[1000px] opacity-100' : 'max-h-0 opacity-0'
       }`}>
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-          {['company', 'industry', 'financial', 'news'].map((category) => {
-            const counts = enrichmentCounts?.[category as keyof EnrichmentCounts];
+        <div className={`grid grid-cols-2 ${categories.length > 4 ? 'sm:grid-cols-5' : 'sm:grid-cols-4'} gap-4`}>
+          {categories.map((category) => {
+            const counts = enrichmentCounts?.[category];
             return (
               <div key={category} className="backdrop-blur-2xl bg-white/95 border border-gray-200/50 rounded-xl p-3 shadow-none">
                 <h3 className="text-sm font-medium text-gray-700 mb-2 capitalize">{category}</h3>

@@ -85,6 +85,8 @@ class Enricher:
             'industry_data': '🏭 Industry',
             'company_data': '🏢 Company'
         }
+        if state.get('report_type') == 'acquisition':
+            data_types['acquisition_data'] = '🤝 Acquisition'
 
         # Create tasks for parallel processing
         enrichment_tasks = []

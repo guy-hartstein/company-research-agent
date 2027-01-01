@@ -9,6 +9,7 @@ An agentic research tool that turns a company name into a structured, source-bac
 - Researches a company’s business, industry, financial context, and recent news.
 - Uses Tavily search and relevance scoring to find and curate source material.
 - Runs on any model available through [OpenRouter](https://openrouter.ai) — pick it from the in-app Settings — or on direct OpenAI/Gemini keys.
+- Optionally profiles the company as an acquisition target: service lines, footprint, ownership and key people, and open questions for a buyer.
 - Streams research progress to the browser and supports PDF export.
 - Optionally persists jobs and reports in MongoDB.
 
@@ -114,7 +115,7 @@ This exposes the API on port `8000` and the UI on port `5174`.
 
 | Method | Endpoint | Purpose |
 | --- | --- | --- |
-| `POST` | `/research` | Start a research job. Accepts optional `openrouter_api_key` and `model`. |
+| `POST` | `/research` | Start a research job. Accepts optional `openrouter_api_key`, `model`, and `report_type`. |
 | `GET` | `/models` | List text models available on OpenRouter (cached for an hour). |
 | `GET` | `/config` | Report which LLM keys the server has configured and the default model. |
 | `GET` | `/research/{job_id}/stream` | Receive server-sent progress and completion events. |
@@ -137,6 +138,8 @@ curl -X POST http://localhost:8000/research \
 ```
 
 `model` and `openrouter_api_key` are optional. When `openrouter_api_key` is omitted, the backend uses `OPENROUTER_API_KEY` from its environment; when neither is set, it falls back to OpenAI/Gemini and ignores `model`.
+
+`report_type` is `standard` (default) or `acquisition`. An acquisition report runs one more analyst and adds an **Acquisition Profile** section built from public sources. Bullets that start with "Possible:" are inferences, and the section does not estimate revenue or price.
 
 ## Configuration reference
 

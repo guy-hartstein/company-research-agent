@@ -1,7 +1,10 @@
 import asyncio
-from typing import TypedDict, NotRequired, Required, Dict, List, Any
+from typing import Literal, TypedDict, NotRequired, Required, Dict, List, Any
 from collections import defaultdict
 from datetime import datetime
+
+# "acquisition" adds a section for readers assessing the company as an acquisition target
+ReportType = Literal["standard", "acquisition"]
 
 #Define the input state
 class InputState(TypedDict, total=False):
@@ -10,6 +13,7 @@ class InputState(TypedDict, total=False):
     hq_location: NotRequired[str]
     industry: NotRequired[str]
     job_id: NotRequired[str]
+    report_type: NotRequired[ReportType]
 
 class ResearchState(InputState):
     site_scrape: Dict[str, Any]
@@ -18,14 +22,17 @@ class ResearchState(InputState):
     news_data: Dict[str, Any]
     industry_data: Dict[str, Any]
     company_data: Dict[str, Any]
+    acquisition_data: Dict[str, Any]
     curated_financial_data: Dict[str, Any]
     curated_news_data: Dict[str, Any]
     curated_industry_data: Dict[str, Any]
     curated_company_data: Dict[str, Any]
+    curated_acquisition_data: Dict[str, Any]
     financial_briefing: str
     news_briefing: str
     industry_briefing: str
     company_briefing: str
+    acquisition_briefing: str
     references: List[str]
     briefings: Dict[str, Any]
     report: str

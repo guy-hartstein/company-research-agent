@@ -13,6 +13,7 @@ from ..prompts import (
     INDUSTRY_BRIEFING_PROMPT,
     FINANCIAL_BRIEFING_PROMPT,
     NEWS_BRIEFING_PROMPT,
+    ACQUISITION_BRIEFING_PROMPT,
     BRIEFING_ANALYSIS_INSTRUCTION
 )
 
@@ -32,6 +33,7 @@ class Briefing:
             'industry': INDUSTRY_BRIEFING_PROMPT,
             'financial': FINANCIAL_BRIEFING_PROMPT,
             'news': NEWS_BRIEFING_PROMPT,
+            'acquisition': ACQUISITION_BRIEFING_PROMPT,
         }
         return prompts.get(category, 
                           "Create a focused, informative and insightful research briefing on the company: {company} in the {industry} industry based on the provided documents.")
@@ -170,6 +172,8 @@ class Briefing:
             'industry_data': ("industry", "industry_briefing"),
             'company_data': ("company", "company_briefing")
         }
+        if state.get('report_type') == 'acquisition':
+            categories['acquisition_data'] = ("acquisition", "acquisition_briefing")
         
         briefings = {}
 

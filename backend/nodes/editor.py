@@ -13,7 +13,8 @@ from ..prompts import (
     EDITOR_SYSTEM_MESSAGE,
     COMPILE_CONTENT_PROMPT,
     CONTENT_SWEEP_SYSTEM_MESSAGE,
-    CONTENT_SWEEP_PROMPT
+    CONTENT_SWEEP_PROMPT,
+    acquisition_prompt_parts
 )
 
 logger = logging.getLogger(__name__)
@@ -30,6 +31,7 @@ class Editor:
             "industry": "Unknown",
             "hq_location": "Unknown"
         }
+        self.acquisition_parts = acquisition_prompt_parts(False)
 
     async def compile_briefings(self, state: ResearchState) -> ResearchState:
         """Compile individual briefing categories from state into a final report."""
@@ -63,6 +65,8 @@ class Editor:
             'financial': 'financial_briefing',
             'news': 'news_briefing'
         }
+        if state.get('report_type') == 'acquisition':
+            briefing_keys['acquisition'] = 'acquisition_briefing'
 
         individual_briefings = {}
         for category, key in briefing_keys.items():
@@ -77,6 +81,8 @@ class Editor:
             msg.append("\n⚠️ No briefing sections available to compile")
             logger.error("No briefings found in state")
         else:
+            # Only ask for the acquisition section when there is a briefing to fill it
+            self.acquisition_parts = acquisition_prompt_parts('acquisition' in individual_briefings)
             try:
                 compiled_report = await self.edit_report(state, individual_briefings)
                 if not compiled_report or not compiled_report.strip():
@@ -162,7 +168,8 @@ class Editor:
                 "company": self.context["company"],
                 "industry": self.context["industry"],
                 "hq_location": self.context["hq_location"],
-                "combined_content": combined_content
+                "combined_content": combined_content,
+                **self.acquisition_parts
             })
             
             # Append references section
@@ -193,7 +200,8 @@ class Editor:
                 "company": self.context["company"],
                 "industry": self.context["industry"],
                 "hq_location": self.context["hq_location"],
-                "content": content
+                "content": content,
+                **self.acquisition_parts
             }):
                 accumulated_text += chunk
                 buffer += chunk

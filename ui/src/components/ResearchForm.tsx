@@ -3,6 +3,12 @@ import { ArrowUpRight, Building2, Eye, EyeOff, Factory, Globe, KeyRound, Loader2
 import LocationInput from './LocationInput';
 import ExamplePopup, { EXAMPLE_COMPANIES } from './ExamplePopup';
 import type { ExampleCompany } from './ExamplePopup';
+import type { ReportType } from '../types';
+
+const REPORT_TYPES: Array<{ value: ReportType; label: string; help: string }> = [
+  { value: 'standard', label: 'Company overview', help: 'Business, industry, financials, and news.' },
+  { value: 'acquisition', label: 'Acquisition target', help: 'Adds service lines, footprint, ownership, and open questions for a buyer.' },
+];
 
 interface FormData {
   companyName: string;
@@ -10,6 +16,7 @@ interface FormData {
   companyHq: string;
   companyIndustry: string;
   tavilyApiKey: string;
+  reportType: ReportType;
 }
 
 interface ResearchFormProps {
@@ -34,6 +41,7 @@ const ResearchForm = ({
     companyHq: "",
     companyIndustry: "",
     tavilyApiKey: "",
+    reportType: "standard",
   });
   const [isTavilyKeyVisible, setIsTavilyKeyVisible] = useState(false);
   
@@ -142,6 +150,7 @@ const ResearchForm = ({
           companyHq: "",
           companyIndustry: "",
           tavilyApiKey: previous.tavilyApiKey,
+          reportType: previous.reportType,
         }));
         
         // Show the example suggestion again
@@ -166,6 +175,7 @@ const ResearchForm = ({
       companyHq: example.hq,
       companyIndustry: example.industry,
       tavilyApiKey: formData.tavilyApiKey,
+      reportType: formData.reportType,
     };
     cancelExamplesClose();
     setFormData(newFormData);
@@ -338,6 +348,28 @@ const ResearchForm = ({
               </div>
             </div>
             </div>
+
+            {/* Report Type */}
+            <fieldset disabled={isResearching}>
+              <legend className="field-label">Report Type</legend>
+              <div className="report-type-options">
+                {REPORT_TYPES.map(({ value, label }) => (
+                  <label key={value} className="report-type-option">
+                    <input
+                      type="radio"
+                      name="reportType"
+                      value={value}
+                      checked={formData.reportType === value}
+                      onChange={() => setFormData((prev) => ({ ...prev, reportType: value }))}
+                    />
+                    <span>{label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="tavily-key-help">
+                {REPORT_TYPES.find(({ value }) => value === formData.reportType)?.help}
+              </p>
+            </fieldset>
           </div>
 
           <button

@@ -1,3 +1,3 @@
-from .state import InputState, ResearchState
+from .state import InputState, ReportType, ResearchState
 
-__all__ = ["InputState", "ResearchState"] 
+__all__ = ["InputState", "ReportType", "ResearchState"] 
