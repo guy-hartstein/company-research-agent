@@ -12,6 +12,7 @@ import {
 interface ModelSelectorProps {
   models: ModelInfo[];
   isLoading: boolean;
+  isXindu: boolean;
   loadError: string | null;
   value: string;
   onChange: (modelId: string) => void;
@@ -19,7 +20,7 @@ interface ModelSelectorProps {
 
 const MAX_PROVIDER_CHIPS = 10;
 
-const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelSelectorProps) => {
+const ModelSelector = ({ models, isLoading, isXindu, loadError, value, onChange }: ModelSelectorProps) => {
   const [query, setQuery] = useState('');
   const [provider, setProvider] = useState<string | null>(null);
   const [activeIndex, setActiveIndex] = useState(0);
@@ -89,7 +90,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
           aria-expanded="true"
           aria-controls="model-listbox"
           aria-activedescendant={flatItems[activeIndex] ? `model-option-${activeIndex}` : undefined}
-          placeholder="Search models, e.g. claude, gpt, gemini…"
+          placeholder={isXindu ? 'Search Xindu models' : 'Search models, e.g. claude, gpt, gemini…'}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
           onKeyDown={handleKeyDown}
@@ -103,7 +104,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
         )}
       </div>
 
-      {providers.length > 0 && (
+      {!isXindu && providers.length > 0 && (
         <div className="provider-chips" role="group" aria-label="Filter by provider">
           <button
             type="button"
@@ -130,7 +131,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
       <div className="model-list" id="model-listbox" role="listbox" aria-label="Models" ref={listRef}>
         {isLoading && (
           <div className="model-list-state">
-            <Loader2 size={18} className="animate-spin" /> Loading models from OpenRouter…
+            <Loader2 size={18} className="animate-spin" /> Loading models from {isXindu ? 'Xindu' : 'OpenRouter'}…
           </div>
         )}
         {!isLoading && loadError && <div className="model-list-state">{loadError}</div>}
@@ -166,9 +167,11 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
                         </div>
                         <div className="model-option-meta">
                           <span className="model-option-id">{model.id}</span>
-                          <span className="model-option-price">
-                            {formatPrice(model.prompt_price)} in · {formatPrice(model.completion_price)} out
-                          </span>
+                          {!isXindu && (
+                            <span className="model-option-price">
+                              {formatPrice(model.prompt_price)} in · {formatPrice(model.completion_price)} out
+                            </span>
+                          )}
                         </div>
                       </div>
                       <span className="model-option-check" aria-hidden="true">
@@ -181,7 +184,7 @@ const ModelSelector = ({ models, isLoading, loadError, value, onChange }: ModelS
             )
           )}
       </div>
-      <p className="model-list-footnote">Prices are per 1M tokens, as listed by OpenRouter.</p>
+      {!isXindu && <p className="model-list-footnote">Prices are per 1M tokens, as listed by OpenRouter.</p>}
     </div>
   );
 };

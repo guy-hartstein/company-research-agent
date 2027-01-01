@@ -4,6 +4,7 @@ import os
 from datetime import datetime
 from typing import Any, Dict, List
 
+from langchain_core.output_parsers import StrOutputParser
 from langchain_core.prompts import ChatPromptTemplate
 from tavily import AsyncTavilyClient
 
@@ -59,7 +60,7 @@ class BaseResearcher:
             ])
             
             # Create LCEL chain
-            chain = query_prompt | self.llm
+            chain = query_prompt | self.llm | StrOutputParser()
             
             queries = []
             current_query = ""
@@ -75,7 +76,7 @@ class BaseResearcher:
                 "task_prompt": prompt,
                 "format_guidelines": QUERY_FORMAT_GUIDELINES.format(company=company)
             }):
-                current_query += chunk.content
+                current_query += chunk
                 
                 # Yield query generation progress
                 event = {

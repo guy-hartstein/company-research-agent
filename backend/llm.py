@@ -1,13 +1,14 @@
 """LLM provider selection.
 
-When an OpenRouter key is available (per request or via OPENROUTER_API_KEY), every
+Xindu is used only when explicitly selected with a request-specific key.
+Otherwise, when an OpenRouter key is available (per request or via OPENROUTER_API_KEY), every
 node uses the selected OpenRouter model. Otherwise the original direct providers are
 used: OpenAI for queries and editing, Gemini for briefings (falling back to OpenAI
 when GEMINI_API_KEY is not set).
 """
 
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Literal
 
 from langchain_core.language_models.chat_models import BaseChatModel
@@ -15,6 +16,10 @@ from langchain_openai import ChatOpenAI
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 DEFAULT_OPENROUTER_MODEL = "google/gemini-3.8-flash"
+
+XINDU_BASE_URL = "https://xindu.xyz/v1"
+DEFAULT_XINDU_MODEL = "gpt-6.3-astra"
+Provider = Literal["openrouter", "xindu"]
 
 Role = Literal["research", "briefing", "editor"]
 
@@ -31,10 +36,20 @@ _GEMINI_BRIEFING_MODEL = "gemini-3.5-flash-lite"
 class LLMConfig:
     openrouter_api_key: str | None = None
     model: str | None = None
+    provider: Provider = "openrouter"
+    xindu_api_key: str | None = field(default=None, repr=False)
 
     @classmethod
-    def resolve(cls, openrouter_api_key: str | None = None, model: str | None = None) -> "LLMConfig":
+    def resolve(
+        cls, openrouter_api_key: str | None = None, model: str | None = None, *,
+        provider: Provider = "openrouter", xindu_api_key: str | None = None,
+    ) -> "LLMConfig":
         """Merge request-supplied settings with environment fallbacks."""
+        if provider == "xindu":
+            xindu_key = (xindu_api_key or "").strip()
+            if not xindu_key:
+                raise ValueError("Xindu requires its own API key")
+            return cls(provider=provider, xindu_api_key=xindu_key, model=(model or "").strip() or DEFAULT_XINDU_MODEL)
         key = (openrouter_api_key or "").strip() or os.getenv("OPENROUTER_API_KEY")
         model = (model or "").strip() or os.getenv("OPENROUTER_MODEL") or DEFAULT_OPENROUTER_MODEL
         return cls(openrouter_api_key=key or None, model=model)
@@ -46,6 +61,18 @@ class LLMConfig:
 
 def create_llm(role: Role, config: LLMConfig | None = None, *, streaming: bool = False) -> BaseChatModel:
     config = config or LLMConfig.resolve()
+
+    if config.provider == "xindu":
+        if not (config.xindu_api_key or "").strip():
+            raise ValueError("Xindu requires its own API key")
+        model = config.model or DEFAULT_XINDU_MODEL
+        return ChatOpenAI(
+            model=model,
+            streaming=streaming,
+            api_key=config.xindu_api_key,
+            base_url=XINDU_BASE_URL,
+            use_responses_api=model == DEFAULT_XINDU_MODEL,
+        )
 
     if config.uses_openrouter:
         return ChatOpenAI(
