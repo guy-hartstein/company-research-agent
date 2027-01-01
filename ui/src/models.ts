@@ -8,6 +8,20 @@ export interface ModelInfo {
   created: number;
 }
 
+export const XINDU_MODELS: ModelInfo[] = [
+  ['gpt-6.3-astra', 'GPT-6.3 Astra'],
+  ['claude-opus-5-6', 'Claude Opus 5.6'],
+  ['gemini-4-argon', 'Gemini 4 Argon'],
+].map(([id, name]) => ({
+  id,
+  name,
+  provider: 'xindu',
+  prompt_price: null,
+  completion_price: null,
+  context_length: null,
+  created: 0,
+}));
+
 // Curated picks shown first in the selector (only those OpenRouter currently lists are shown)
 export const FEATURED_MODEL_IDS = [
   'google/gemini-3.8-flash',
@@ -27,7 +41,7 @@ export const FEATURED_MODEL_IDS = [
 const LOGO_PROVIDERS = new Set([
   'ai21', 'amazon', 'anthropic', 'bytedance', 'cohere', 'deepseek', 'google', 'ibm', 'liquid',
   'meta', 'microsoft', 'minimax', 'mistralai', 'moonshotai', 'nousresearch', 'nvidia', 'openai',
-  'openrouter', 'perplexity', 'qwen', 'stepfun', 'tencent', 'upstage', 'x-ai', 'z-ai',
+  'openrouter', 'xindu', 'perplexity', 'qwen', 'stepfun', 'tencent', 'upstage', 'x-ai', 'z-ai',
 ]);
 
 const LOGO_ALIASES: Record<string, string> = {
@@ -56,6 +70,7 @@ const PROVIDER_NAMES: Record<string, string> = {
   'nvidia': 'NVIDIA',
   'openai': 'OpenAI',
   'openrouter': 'OpenRouter',
+  'xindu': 'Xindu',
   'perplexity': 'Perplexity',
   'qwen': 'Qwen',
   'stepfun': 'StepFun',

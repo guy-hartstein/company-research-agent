@@ -7,17 +7,18 @@ import time
 import uuid
 from datetime import datetime
 from pathlib import Path
+from typing import Annotated
 
 import httpx
 import uvicorn
 from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from backend.graph import Graph
-from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL
+from backend.llm import DEFAULT_OPENROUTER_MODEL, OPENROUTER_BASE_URL, XINDU_BASE_URL, Provider
 from backend.services.mongodb import MongoDBService
 from backend.services.pdf_service import PDFService
 from backend.classes.state import EventQueue, job_status
@@ -59,6 +60,8 @@ class ResearchRequest(BaseModel):
     hq_location: str | None = None
     tavily_api_key: str | None = None
     openrouter_api_key: str | None = None
+    provider: Provider = "openrouter"
+    xindu_api_key: str | None = Field(default=None, repr=False, exclude=True)
     model: str | None = None
 
 class PDFGenerationRequest(BaseModel):
@@ -75,6 +78,8 @@ async def preflight():
 
 @app.post("/research")
 async def research(data: ResearchRequest):
+    if data.provider == "xindu" and not (data.xindu_api_key or "").strip():
+        raise HTTPException(status_code=400, detail="Xindu requires its own API key")
     try:
         logger.info(f"Received research request for {data.company}")
         job_id = str(uuid.uuid4())
@@ -107,7 +112,7 @@ async def process_research(job_id: str, data: ResearchRequest):
     """Process research request asynchronously and store results"""
     try:
         if mongodb:
-            mongodb.create_job(job_id, data.model_dump(exclude={"tavily_api_key", "openrouter_api_key"}))
+            mongodb.create_job(job_id, data.model_dump(exclude={"tavily_api_key", "openrouter_api_key", "xindu_api_key"}))
         
         await asyncio.sleep(0.5)  # Brief delay
         
@@ -120,7 +125,9 @@ async def process_research(job_id: str, data: ResearchRequest):
             hq_location=data.hq_location,
             job_id=job_id,
             tavily_api_key=data.tavily_api_key,
-            openrouter_api_key=data.openrouter_api_key,
+            provider=data.provider,
+            openrouter_api_key=data.openrouter_api_key if data.provider == "openrouter" else None,
+            xindu_api_key=data.xindu_api_key if data.provider == "xindu" else None,
             model=data.model,
         )
 
@@ -166,15 +173,23 @@ async def process_research(job_id: str, data: ResearchRequest):
             })
 
     except Exception as e:
-        logger.error(f"Research failed: {str(e)}", exc_info=True)
+        message = str(e)
+        for secret in (data.tavily_api_key, data.openrouter_api_key, data.xindu_api_key):
+            if secret and secret.strip():
+                message = message.replace(secret.strip(), "[redacted]")
+        # Preserve the stack without logging the provider's original exception body.
+        logger.exception(
+            "Research failed (%s)", type(e).__name__,
+            exc_info=RuntimeError(message).with_traceback(e.__traceback__),
+        )
         job_status[job_id].update({
             "status": "failed",
-            "error": str(e),
+            "error": message,
             "last_update": datetime.now().isoformat()
         })
         
         if mongodb:
-            mongodb.update_job(job_id=job_id, status="failed", error=str(e))
+            mongodb.update_job(job_id=job_id, status="failed", error=message)
 
 @app.get("/")
 async def ping():
@@ -200,7 +215,7 @@ def _per_million(price: str | None) -> float | None:
     value *= 1_000_000
     return round(value, 4) if math.isfinite(value) and value >= 0 else None
 
-def _parse_models(payload: object) -> list[dict]:
+def _parse_models(payload: object, *, provider: Provider = "openrouter") -> list[dict]:
     if not isinstance(payload, dict) or payload.get("error") or not isinstance(payload.get("data"), list):
         raise ValueError("Invalid model catalog")
 
@@ -212,12 +227,12 @@ def _parse_models(payload: object) -> list[dict]:
         outputs = (row.get("architecture") or {}).get("output_modalities") or ["text"]
         prices = row.get("pricing") or {}
         prompt_price = _per_million(prices.get("prompt"))
-        if model_id.endswith(":batch") or "text" not in outputs or prompt_price is None:
+        if model_id.endswith(":batch") or "text" not in outputs or (provider == "openrouter" and prompt_price is None):
             continue
         models.append({
             "id": model_id,
             "name": (row.get("name") or model_id).split(": ", 1)[-1],
-            "provider": model_id.lstrip("~").split("/", 1)[0],
+            "provider": "xindu" if provider == "xindu" else model_id.lstrip("~").split("/", 1)[0],
             "context_length": row.get("context_length"),
             "prompt_price": prompt_price,
             "completion_price": _per_million(prices.get("completion")),
@@ -227,8 +242,26 @@ def _parse_models(payload: object) -> list[dict]:
 
 
 @app.get("/models")
-async def list_models():
-    """List text-generation models available on OpenRouter (cached)."""
+async def list_models(
+    provider: Provider = "openrouter", authorization: Annotated[str | None, Header()] = None,
+):
+    """Cache only the public OpenRouter catalog. Xindu model access is per key."""
+    if provider == "xindu":
+        scheme, _, key = (authorization or "").partition(" ")
+        if scheme.lower() != "bearer" or not key.strip():
+            raise HTTPException(status_code=400, detail="Xindu requires its own API key")
+        try:
+            async with httpx.AsyncClient(timeout=15) as client:
+                response = await client.get(
+                    f"{XINDU_BASE_URL}/models", headers={"Authorization": f"Bearer {key.strip()}"}
+                )
+                response.raise_for_status()
+                models = _parse_models(response.json(), provider="xindu")
+        except (httpx.HTTPError, ValueError, KeyError, AttributeError, TypeError, OverflowError) as exc:
+            logger.warning("Failed to fetch Xindu models (%s)", type(exc).__name__)
+            raise HTTPException(status_code=502, detail="Could not load models from Xindu") from None
+        return JSONResponse({"models": models}, headers={"Cache-Control": "no-store"})
+
     if _models_cache["models"] and time.time() - _models_cache["fetched_at"] < MODELS_CACHE_TTL:
         return {"models": _models_cache["models"]}
 

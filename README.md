@@ -8,7 +8,7 @@ An agentic research tool that turns a company name into a structured, source-bac
 
 - Researches a company’s business, industry, financial context, and recent news.
 - Uses Tavily search and relevance scoring to find and curate source material.
-- Runs on any model available through [OpenRouter](https://openrouter.ai) — pick it from the in-app Settings — or on direct OpenAI/Gemini keys.
+- Choose [OpenRouter](https://openrouter.ai) or [Xindu](https://xindu.xyz) in Settings, or use direct OpenAI/Gemini keys.
 - Streams research progress to the browser and supports PDF export.
 - Optionally persists jobs and reports in MongoDB.
 
@@ -26,7 +26,7 @@ Research graph
       │
       ├── Tavily: research and relevance scoring
       └── LLM: query generation, briefings, final editing
-            (OpenRouter model chosen in Settings, or OpenAI/Gemini directly)
+            (selected gateway model, or OpenAI/Gemini directly)
 ```
 
 The UI connects to the API with `VITE_API_URL` and receives incremental updates from `GET /research/{job_id}/stream`.
@@ -35,7 +35,7 @@ The UI connects to the API with `VITE_API_URL` and receives incremental updates 
 
 - Python 3.11 or later
 - Node.js 18 or later
-- An [OpenRouter API key](https://openrouter.ai/keys) — set in the backend `.env` or pasted into the app's Settings (alternatively, an OpenAI key, plus an optional Gemini key)
+- An [OpenRouter API key](https://openrouter.ai/keys), a [Xindu API key](https://xindu.xyz), or an OpenAI key with an optional Gemini key
 - A Tavily API key entered in the app for each research session (or a backend fallback key)
 - A Google Maps API key only if you want location autocomplete
 - MongoDB only if you want persistent jobs and reports
@@ -100,6 +100,8 @@ Alternatively, `./setup.sh` installs everything, asks for your Tavily and OpenRo
 
 Click the model button in the top-right corner to open **Settings**. There you can paste an OpenRouter key (stored only in your browser and sent with each research request) and search or filter the full OpenRouter catalog by provider. The selected model is used for every step of the research pipeline. If no OpenRouter key is available, the backend falls back to `OPENAI_API_KEY` (with Gemini for briefings when `GEMINI_API_KEY` is set).
 
+To use **Xindu**, select it in Settings, [get a key](https://xindu.xyz) and paste it into the Xindu field. Choose a preset or click **Refresh models** to load the models available to that key. The browser keeps this key in memory until reload and sends it only with Xindu requests. Xindu uses Responses for `gpt-6.3-astra` and Chat Completions for other models.
+
 ## Docker
 
 After creating the root `.env` and `ui/.env.development.local` files, run:
@@ -136,7 +138,9 @@ curl -X POST http://localhost:8000/research \
   }'
 ```
 
-`model` and `openrouter_api_key` are optional. When `openrouter_api_key` is omitted, the backend uses `OPENROUTER_API_KEY` from its environment; when neither is set, it falls back to OpenAI/Gemini and ignores `model`.
+For Xindu, send `"provider": "xindu"` and `xindu_api_key` in the research request. The optional `model` defaults to `gpt-6.3-astra`. To list models, send `GET /models?provider=xindu` with the Xindu key in the Bearer authorization header. These results are never stored in the public OpenRouter cache.
+
+For the default connection, `model` and `openrouter_api_key` are optional. When `openrouter_api_key` is omitted, the backend uses `OPENROUTER_API_KEY` from its environment; when neither is set, it falls back to OpenAI/Gemini and ignores `model`.
 
 ## Configuration reference
 
@@ -151,7 +155,7 @@ curl -X POST http://localhost:8000/research \
 | `VITE_API_URL` | Yes | Frontend API connection |
 | `VITE_GOOGLE_MAPS_API_KEY` | No | Frontend location autocomplete |
 
-\* An LLM key is needed from somewhere: `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or an OpenRouter key entered in the app's Settings.
+\* An LLM key is needed from somewhere: `OPENROUTER_API_KEY`, `OPENAI_API_KEY`, or a key entered for the selected gateway in Settings.
 
 ## License
 

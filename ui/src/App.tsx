@@ -10,8 +10,8 @@ import {
   SettingsPanel
 } from './components';
 import type { ResearchOutput, ResearchStatusType } from './types';
-import { useLLMSettings, type ServerConfig } from './settings';
-import { fallbackModelName, providerOf, type ModelInfo } from './models';
+import { useLLMSettings, type LLMSettings, type ServerConfig } from './settings';
+import { fallbackModelName, providerOf, XINDU_MODELS, type ModelInfo } from './models';
 import { glassStyle, fadeInAnimation } from './styles';
 
 const API_URL = import.meta.env.VITE_API_URL || "http://localhost:8000";
@@ -50,7 +50,7 @@ function App() {
   const [hasScrolledToStatus, setHasScrolledToStatus] = useState(false);
   const [isReportStreaming, setIsReportStreaming] = useState(false);
 
-  // LLM settings (OpenRouter key + model), server capabilities, and the OpenRouter model catalog
+  // Keep the public catalog independent of a key-scoped Xindu listing.
   const [llmSettings, updateLlmSettings] = useLLMSettings();
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [serverConfig, setServerConfig] = useState<ServerConfig | null>(null);
@@ -74,13 +74,67 @@ function App() {
       .finally(() => setModelsLoading(false));
   }, []);
 
-  const selectedModel = llmSettings.model || serverConfig?.default_model || 'google/gemini-3.8-flash';
-  const selectedModelInfo = models.find((model) => model.id === selectedModel);
+  const isXindu = llmSettings.provider === 'xindu';
+  const [xinduModels, setXinduModels] = useState(XINDU_MODELS);
+  const [xinduLoading, setXinduLoading] = useState(false);
+  const [xinduError, setXinduError] = useState<string | null>(null);
+  const pendingModels = useRef<AbortController | null>(null);
+  useEffect(() => () => pendingModels.current?.abort(), []);
+
+  const changeSettings = (patch: Partial<LLMSettings>) => {
+    if (patch.provider !== undefined || patch.xinduApiKey !== undefined) {
+      pendingModels.current?.abort();
+      setXinduLoading(false);
+      setXinduError(null);
+      if (patch.xinduApiKey !== undefined) setXinduModels(XINDU_MODELS);
+    }
+    updateLlmSettings(patch.xinduApiKey !== undefined ? { ...patch, xinduModel: '' } : patch);
+  };
+
+  const selectedModel = isXindu
+    ? llmSettings.xinduModel || XINDU_MODELS[0].id
+    : llmSettings.model || serverConfig?.default_model || 'google/gemini-3.8-flash';
+  const currentModels = isXindu ? xinduModels : models;
+  const selectedModelInfo = currentModels.find((model) => model.id === selectedModel);
+
+  const refreshXinduModels = async () => {
+    const key = llmSettings.xinduApiKey.trim();
+    if (!isXindu || !key) return;
+    pendingModels.current?.abort();
+    const request = new AbortController();
+    pendingModels.current = request;
+    setXinduLoading(true);
+    setXinduError(null);
+    try {
+      const response = await fetch(`${API_URL}/models?provider=xindu`, {
+        headers: { Authorization: `Bearer ${key}` },
+        cache: 'no-store',
+        signal: request.signal,
+      });
+      if (!response.ok) throw new Error();
+      const { models: listed } = await response.json();
+      if (request.signal.aborted) return;
+      if (!Array.isArray(listed) || !listed.length) throw new Error();
+      setXinduModels(listed.map((entry: ModelInfo) => ({
+        ...entry,
+        name: entry.name === entry.id
+          ? XINDU_MODELS.find((preset) => preset.id === entry.id)?.name ?? entry.name
+          : entry.name,
+      })));
+      if (!listed.some((entry: ModelInfo) => entry.id === selectedModel)) {
+        updateLlmSettings({ xinduModel: listed[0].id });
+      }
+    } catch {
+      if (!request.signal.aborted) setXinduError('Could not refresh Xindu models. Check the key and try again.');
+    } finally {
+      if (!request.signal.aborted) setXinduLoading(false);
+    }
+  };
   const hasLlmProvider = !!llmSettings.openrouterApiKey.trim()
     || !!serverConfig?.openrouter_configured
     || !!serverConfig?.openai_configured;
   // Only nag once we know the server has no key of its own
-  const needsLlmSetup = serverConfig !== null && !hasLlmProvider;
+  const needsLlmSetup = isXindu ? !llmSettings.xinduApiKey.trim() : serverConfig !== null && !hasLlmProvider;
 
   // Add new state for color cycling
   const [loaderColor, setLoaderColor] = useState("#2677FF");
@@ -439,7 +493,9 @@ function App() {
         industry: formData.companyIndustry || undefined,
         hq_location: formData.companyHq || undefined,
         tavily_api_key: formData.tavilyApiKey.trim(),
-        openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined,
+        ...(isXindu
+          ? { provider: 'xindu', xindu_api_key: llmSettings.xinduApiKey.trim() }
+          : { openrouter_api_key: llmSettings.openrouterApiKey.trim() || undefined }),
         model: selectedModel,
       };
 
@@ -545,7 +601,7 @@ function App() {
         {/* Header Component */}
         <Header
           modelName={selectedModelInfo?.name ?? fallbackModelName(selectedModel)}
-          modelProvider={selectedModelInfo?.provider ?? providerOf(selectedModel)}
+          modelProvider={isXindu ? 'xindu' : selectedModelInfo?.provider ?? providerOf(selectedModel)}
           needsSetup={needsLlmSetup}
           onOpenSettings={() => setIsSettingsOpen(true)}
         />
@@ -642,11 +698,12 @@ function App() {
         open={isSettingsOpen}
         onClose={() => setIsSettingsOpen(false)}
         settings={llmSettings}
-        onChange={updateLlmSettings}
+        onChange={changeSettings}
+        onRefreshModels={refreshXinduModels}
         serverConfig={serverConfig}
-        models={models}
-        modelsLoading={modelsLoading}
-        modelsError={modelsError}
+        models={currentModels}
+        modelsLoading={isXindu ? xinduLoading : modelsLoading}
+        modelsError={isXindu ? xinduError : modelsError}
         selectedModel={selectedModel}
       />
     </div>

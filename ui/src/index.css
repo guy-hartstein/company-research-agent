@@ -207,6 +207,9 @@
   .settings-body > .settings-section--grow { flex: 1 0 auto; }
   .settings-section { padding: 16px; border: 1px solid var(--color-black-10); border-radius: 16px; background: #fffcf6b3; }
   .settings-section--grow { display: flex; flex-direction: column; min-height: 0; }
+  .gateway-choices { display: flex; gap: 8px; margin-bottom: 16px; }
+  .gateway-choices .provider-chip { flex: 1; justify-content: center; min-height: 36px; padding: 5px 8px; }
+  .settings-link:disabled { opacity: .55; cursor: not-allowed; text-decoration: none; }
   .settings-section-heading { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; font-size: 13px; font-weight: 600; }
   .settings-link { display: inline-flex; align-items: center; gap: 2px; font-size: 12px; font-weight: 500; color: var(--color-primary-blue); }
   .settings-link:hover { text-decoration: underline; }

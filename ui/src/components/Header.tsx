@@ -22,7 +22,7 @@ const Header = ({ modelName, modelProvider, needsSetup, onOpenSettings }: Header
           aria-label={`Settings — current model: ${modelName}`}
         >
           {needsSetup ? (
-            <span className="model-pill-label">Add OpenRouter key</span>
+            <span className="model-pill-label">Add API key</span>
           ) : (
             <>
               <ModelLogo provider={modelProvider} size={24} />

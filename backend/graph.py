@@ -23,9 +23,11 @@ logger = logging.getLogger(__name__)
 
 class Graph:
     def __init__(self, company=None, url=None, hq_location=None, industry=None, job_id=None, tavily_api_key=None,
-                 openrouter_api_key=None, model=None):
+                 openrouter_api_key=None, model=None, *, provider="openrouter", xindu_api_key=None):
         self.tavily_api_key = tavily_api_key
-        self.llm_config = LLMConfig.resolve(openrouter_api_key, model)
+        self.llm_config = LLMConfig.resolve(
+            openrouter_api_key, model, provider=provider, xindu_api_key=xindu_api_key
+        )
         # Initialize InputState
         self.input_state = InputState(
             company=company,

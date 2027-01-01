@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export interface LLMSettings {
+  provider: 'openrouter' | 'xindu';
+  xinduApiKey: string;
+  xinduModel: string;
   openrouterApiKey: string;
   model: string;
 }
@@ -21,17 +24,21 @@ const readStoredSettings = (): Partial<LLMSettings> => {
   }
 };
 
-// Settings live only in this browser's localStorage and are sent with each research request
+// Preserve existing OpenRouter settings. A Xindu key and its model selection live only in memory.
 export const useLLMSettings = () => {
   const [settings, setSettings] = useState<LLMSettings>(() => ({
     openrouterApiKey: '',
     model: '',
+    provider: 'openrouter',
     ...readStoredSettings(),
+    xinduApiKey: '',
+    xinduModel: '',
   }));
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(settings));
+      const { provider, openrouterApiKey, model } = settings;
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ provider, openrouterApiKey, model }));
     } catch {
       // Storage unavailable (private mode etc.) — settings still work for this session
     }
